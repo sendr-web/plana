@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI 文档内联摘要与播客原型</title>
+  
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <style>
+    /* 隐藏横向滚动条以获得原生的清爽视觉 */
+    .scrollbar-hide::-webkit-scrollbar { display: none; }
+    .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-gray-900">
+  <div id="root"></div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "react": "https://esm.sh/react@18.2.0",
+        "react-dom/client": "https://esm.sh/react-dom@18.2.0/client",
+        "lucide-react": "https://esm.sh/lucide-react@0.292.0"
+      }
+    }
+  </script>
+
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <script type="text/babel" data-type="module">
+    import React, { useState } from 'react';
+    import { createRoot } from 'react-dom/client';
+    import { 
+      Sparkles, ChevronDown, ChevronUp, Keyboard, Plus, ListTodo,
+      Wifi, Battery, Signal, X, Headphones
+    } from 'lucide-react';
+
+    function App() {
+      // --- 状态管理 ---
+      const [isAiPanelOpen, setIsAiPanelOpen] = useState(true); // 默认打开AI面板以便演示
+      const [isSummaryInserted, setIsSummaryInserted] = useState(false); // 文档中是否已插入摘要
+      const [isSummaryCollapsed, setIsSummaryCollapsed] = useState(false); // 摘要是否处于收折状态
+      const [isPlaying, setIsPlaying] = useState(false); // 新增：播客播放状态
+      const [toastMsg, setToastMsg] = useState(''); // Toast 提示信息
+
+      // --- 数据管理 (仅展示，不可编辑) ---
+      const summaryData = {
+        tldr: "Q3营收超预期增长25%，但新用户留存微降。Q4战略核心将全面转向海外市场，重点发力东南亚本地化运营。"
+      };
+
+      // --- 交互处理函数 ---
+      const showToast = (msg) => {
+        setToastMsg(msg);
+        setTimeout(() => setToastMsg(''), 3000);
+      };
+
+      const handleSummarizeClick = () => {
+        showToast('✨ 正在生成摘要...');
+        setTimeout(() => {
+          setIsSummaryInserted(true);
+          setIsSummaryCollapsed(false); // 确保生成时是展开状态
+          setIsAiPanelOpen(false);      // 自动收起面板
+          showToast('✅ 摘要已生成并插入');
+        }, 600);
+      };
+
+      const handlePodcastClick = (e) => {
+        e.stopPropagation(); // 防止触发折叠区域点击
+        if (isPlaying) {
+          setIsPlaying(false);
+          showToast('⏸️ 已暂停播客');
+        } else {
+          setIsPlaying(true);
+          showToast('🎧 正在为您朗读摘要...');
+        }
+      };
+
+      return (
+        <div className="min-h-screen bg-gray-900 flex items-center justify-center p-6 font-sans">
+          {/* 注入音频波纹动画样式 */}
+          <style dangerouslySetInnerHTML={{__html: `
+            @keyframes eq-play {
+              0%, 100% { height: 4px; }
+              50% { height: 14px; }
+            }
+            .eq-bar {
+              width: 2.5px;
+              background-color: currentColor;
+              border-radius: 2px;
+              animation: eq-play 0.9s infinite ease-in-out;
+            }
+            .eq-bar:nth-child(1) { animation-delay: 0s; }
+            .eq-bar:nth-child(2) { animation-delay: 0.2s; }
+            .eq-bar:nth-child(3) { animation-delay: 0.4s; }
+          `}} />
+
+          {/* 模拟移动端容器 */}
+          <div className="w-full max-w-[400px] h-[800px] bg-white rounded-[3rem] shadow-2xl overflow-hidden flex flex-col relative border-[8px] border-gray-800">
+            
+            {/* iOS 状态栏模拟 */}
+            <div className="flex justify-between items-center px-6 pt-3 pb-2 text-gray-900 z-40 bg-white/80 backdrop-blur-md absolute top-0 w-full">
+              <span className="text-sm font-semibold">9:41</span>
+              <div className="flex items-center space-x-1.5">
+                <Signal className="w-4 h-4" />
+                <Wifi className="w-4 h-4" />
+                <Battery className="w-5 h-5" />
+              </div>
+            </div>
+
+            {/* ================= [ 底层：文档阅读区 ] ================= */}
+            <div className="flex-1 overflow-y-auto bg-gray-50 pt-16 pb-24 px-5">
+              {/* 文档标题 */}
+              <h1 className="text-2xl font-bold text-gray-900 mb-6 leading-tight mt-4">
+                Q3产品复盘与Q4海外市场开拓规划
+              </h1>
+
+              {/* 🌟 插入的 AI 摘要区块 */}
+              <div className={`transition-all duration-500 origin-top overflow-hidden ${isSummaryInserted ? 'opacity-100 mb-6 scale-100' : 'max-h-0 opacity-0 mb-0 scale-95'}`}>
+                
+                {/* 动态边框：展开时炫彩，收折时极简灰边 */}
+                <div className={`relative transition-colors duration-500 rounded-xl shadow-sm ${
+                  isSummaryCollapsed 
+                    ? 'bg-gray-200 p-[1px]' 
+                    : 'bg-gradient-to-br from-blue-400 via-purple-400 to-orange-300 p-[1.5px]'
+                }`}>
+                  
+                  {/* 内部卡片：动态内边距 */}
+                  <div className={`bg-white rounded-[10px] relative transition-all duration-500 overflow-hidden ${
+                    isSummaryCollapsed ? 'p-2 flex items-center justify-between cursor-pointer hover:bg-gray-50' : 'p-4'
+                  }`}
+                    onClick={() => isSummaryCollapsed && setIsSummaryCollapsed(false)} // 收起时点击整行可展开
+                  >
+                    
+                    {/* 头部：标题与操作区 */}
+                    <div className={`flex items-center justify-between ${isSummaryCollapsed ? 'w-full' : 'mb-3'}`}>
+                      
+                      {/* 左侧：标题与状态预览 */}
+                      <div className="flex items-center flex-1 min-w-0 pr-3">
+                        <Sparkles className={`flex-shrink-0 w-4 h-4 ${isSummaryCollapsed ? 'text-gray-400' : 'text-blue-600'}`} />
+                        {!isSummaryCollapsed ? (
+                          <span className="ml-1.5 text-sm font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-600 to-purple-600">
+                            AI 摘要
+                          </span>
+                        ) : (
+                          // 收折时的迷你预览文本
+                          <span className="ml-2 text-xs text-gray-500 truncate font-medium">
+                            Q3营收超预期增长25%，但新用户...
+                          </span>
+                        )}
+                      </div>
+                      
+                      {/* 右侧：功能按钮组 */}
+                      <div className="flex items-center space-x-1 flex-shrink-0">
+                        {/* 播客入口：展开时大按钮，收折时紧凑小按钮 */}
+                        <button 
+                          onClick={handlePodcastClick}
+                          className={`flex items-center justify-center transition-colors duration-300 ${
+                            isSummaryCollapsed 
+                              ? `p-1.5 rounded-md ${isPlaying ? 'bg-blue-600 text-white shadow-inner' : 'bg-blue-50/50 text-blue-600 hover:bg-blue-100'}` 
+                              : `px-2.5 py-1.5 rounded-lg space-x-1.5 ${isPlaying ? 'bg-blue-600 text-white shadow-md' : 'bg-blue-50/80 text-blue-600 hover:bg-blue-100'}`
+                          }`}
+                          title={isPlaying ? "暂停" : "收听播客"}
+                        >
+                          {/* 动态图标切换 */}
+                          {isPlaying ? (
+                            <div className="flex items-center justify-center space-x-[2px] h-3.5 w-3.5">
+                              <div className="eq-bar"></div>
+                              <div className="eq-bar"></div>
+                              <div className="eq-bar"></div>
+                            </div>
+                          ) : (
+                            <Headphones className="w-3.5 h-3.5" />
+                          )}
+                          
+                          {!isSummaryCollapsed &&
